@@ -4,4 +4,4 @@
 # Date: 09-07-2022
 
 
-print('Hellooooo EDGARRRRRRRR')
+print('GOODBYEEE EDGARRRRRRRR')
