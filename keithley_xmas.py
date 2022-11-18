@@ -3,117 +3,242 @@ import os
 from datetime import datetime
 import numpy as np
 from keithley2600 import ResultTable
+from os.path import join
+from time import sleep
 
 # Define the class only with the Keithley module using the VISA address
 class KeithleyXMaS():
+
+    ################
+    ### Initialize methods
+    ################
+
     def __init__(self, address, main_dir='', subfolder='', name_a='a', name_b='b'):
+        """
+        Initialize instance of the class Keithley2600, the channels and the main_dir to save files
+        """
+
         # Create an instance of the class Keithley2600
         self.k = self.create_k2600(address)
+
         # The channels can be called using a string, for example, channel A is 'gate' or 'LED', while channel B is 'drain'
         self.__dict__[name_a] = self.k.smua
         self.__dict__[name_b] = self.k.smub
 
+        # Apart from that, channels of the Source Meter can be called with a and b names
         self.a = self.k.smua
         self.b = self.k.smub
 
-        self.dict_ch = {'A': self.a, 'a': self.a,
-                        'B': self.b, 'b':self.b,
-                        name_a : self.a, name_b : self.b,
-                        }
+        self.dict_ch = {
+            'A': self.a, 
+            'a': self.a,
+            name_a : self.a,
+            'B': self.b, 
+            'b':self.b,
+            name_b : self.b,
+        }
 
-
+        # Main directory and subfolder
         if main_dir == '':
             self.main_dir = os.getcwd()
         else:
-            self.main_dir = main_dir
-        self.subfolder = subfolder
+            self.main_dir = join(main_dir, subfolder)
+        # self.subfolder = subfolder
 
     def create_k2600(self, address):
+        """
+        Return an instance of the Python module Keithley2600
+        """
         from keithley2600 import Keithley2600
         if address == 'RPi_Edgar':
             return Keithley2600('ASRL/dev/ttyUSB0::INSTR')
         else:
             return Keithley2600(address)
 
-    # Switch on channel with a voltage for a time, if time is negative, the method will end (indefinitely)
+    ################################
+    ### Methods for on/off channels
+    ################################
+
     def on(self, channel, voltage=0.0, hold=-1):
-        # Channel is a string A,a,B,b
+        """
+        Switch on a channel with a voltage for a holding time (if negative, stays indefinitely)
+        """
+        # Take the channel
         ch = self.dict_ch[channel]
+
+        # Switch on and enter the voltage
         ch.source.output = ch.OUTPUT_ON
         ch.source.levelv = voltage
+
+        # Wait or not
         if hold < 0:
             return
-        time.sleep(hold)
-        ch.source.levelv = 0.0
-        ch.source.output = ch.OUTPUT_OFF
+        else:
+            sleep(hold)
+            ch.source.levelv = 0.0
+            ch.source.output = ch.OUTPUT_OFF
+            return
 
-    # Shortcuts for ON/OFF voltage
     def a_on(self, voltage=0.0, hold=-1):
+        """
+        Shortcut for channel A on, voltage and time
+        """
         self.on(channel='a', voltage=voltage, hold=hold)
+
     def b_on(self, voltage=0.0, hold=-1):
+        """
+        Shortcut for channel B on, voltage and time
+        """
         self.on(channel='b', voltage=voltage, hold=hold)
+
     def a_off(self):
+        """
+        Shortcut for channel A off, voltage and time
+        """
         self.a.source.output = self.a.OUTPUT_OFF
         self.a.source.levelv = 0
+
     def b_off(self):
+        """
+        Shortcut for channel B off, voltage and time
+        """
         self.b.source.output = self.b.OUTPUT_OFF
         self.b.source.levelv = 0
+
     def off(self):
+        """
+        Shortcut for switching off both channels
+        """
         self.a_off()
         self.b_off()
 
-    # Methods to get voltage and current values from channels
-    def get_v(self, ch, loop=False):
-        while loop:
-            print(self.dict_ch[ch].measure.v())
-            time.sleep(1)
-        return self.dict_ch[ch].measure.v()
-    def get_i(self, ch, loop=False):
-        while loop:
-            print(self.dict_ch[ch].measure.i())
-            time.sleep(1)
-        return self.dict_ch[ch].measure.i()
-    def get_iv(self, ch, loop=False):
-        while loop:
-            print(f"V={self.get_v(ch)} V, I={self.get_i(ch)} A")
-            time.sleep(1)
-        return self.dict_ch[ch].measure.v(), self.dict_ch[ch].measure.i()
+    ##################
+    #### Methods to get voltage and current values from channels
+    ##################
 
-    # Shortcuts for get voltage and current
-    def a_v(self, loop=False):
-        return self.get_v('a', loop=loop)
-    def b_v(self, loop=False):
-        return self.get_v('b', loop=loop)
-    def a_i(self, loop=False):
-        return self.get_i('a', loop=loop)
-    def b_i(self, loop=False):
-        return self.get_i('b', loop=loop)
-    def a_vi(self, loop=False):
-        return self.get_iv('a', loop=loop)
-    def b_vi(self, loop=False):
-        return self.get_iv('b', loop=loop)
+    def get_v(self, ch='a'):
+        """
+        Return the measured voltage from a channel, default is a
+        """
+        return self.dict_ch[ch].measure.v()
+
+    def print_v(self, ch='a', loop=True, wait=1):
+        """
+        Print the measured voltage, in loop or not
+        """
+        while (loop):
+            print(f"V (Channel {ch}): {self.get_v(ch)}")
+            sleep(wait)
+        print(f"V (Channel {ch}): {self.get_v(ch)}")
+
+    def get_i(self, ch='a'):
+        """
+        Return the measured current from a channel, default is a
+        """
+        return self.dict_ch[ch].measure.i()
+
+    def print_i(self, ch='a', loop=True, wait=1):
+        """
+        Print the measured current, in loop or not
+        """
+        while (loop):
+            print(f"I (Channel {ch}): {self.get_i(ch)}")
+            sleep(wait)
+        print(f"I (Channel {ch}): {self.get_i(ch)}")
+
+    def get_iv(self, ch='a'):
+        """
+        Return the measured current and voltage in a tuple
+        """
+        return (self.get_i(ch), self.get_v(ch))
+
+    def print_iv(self, ch='a', loop=True, wait=1):
+        """
+        Print the measured current and voltage, in loop or not
+        """
+        while (loop):
+            print(f"Channel {ch}: I={self.get_i(ch)}, V={self.get_v(ch)}")
+            sleep(wait)
+        print(f"Channel {ch}: I={self.get_i(ch)}, V={self.get_v(ch)}") 
+
+    # def get_v(self, ch, loop=False, wait=1):
+    #     """
+    #     Print the voltage measured from a channel in loop, or print and return the value
+    #     """
+    #     while loop:
+    #         print(self.dict_ch[ch].measure.v())
+    #         time.sleep(wait)
+    #     print(self.dict_ch[ch].measure.v())
+    #     return self.dict_ch[ch].measure.v()
+        
+    # def get_i(self, ch, loop=False):
+    #     while loop:
+    #         print(self.dict_ch[ch].measure.i())
+    #         time.sleep(1)
+    #     return self.dict_ch[ch].measure.i()
+    # def get_iv(self, ch, loop=False):
+    #     while loop:
+    #         print(f"V={self.get_v(ch)} V, I={self.get_i(ch)} A")
+    #         time.sleep(1)
+    #     return self.dict_ch[ch].measure.v(), self.dict_ch[ch].measure.i()
+
+    # # Shortcuts for get voltage and current
+    # def a_v(self, loop=False):
+    #     """
+    #     Shortcut for print voltages from a
+    #     """
+    #     self.print_v()
+    #     return self.get_v('a', loop=loop)
+    # def b_v(self, loop=False):
+    #     return self.get_v('b', loop=loop)
+    # def a_i(self, loop=False):
+    #     return self.get_i('a', loop=loop)
+    # def b_i(self, loop=False):
+    #     return self.get_i('b', loop=loop)
+    # def a_vi(self, loop=False):
+    #     return self.get_iv('a', loop=loop)
+    # def b_vi(self, loop=False):
+    #     return self.get_iv('b', loop=loop)
 
     # Launch a voltage program on one channel while the other channel is applying a constant voltage
-    def voltage_ramps(self, ch_ramp, ch_constant, filename, v_cts=[], v_targets=[], v_steps=[], t_hold=[], delay=[]):
+
+    #########################################
+    #### Methods to perform voltage ramps
+    #########################################
+
+    def voltage_ramps(self, ch_ramp='a', ch_constant='b', filename='', v_targets=[0.0, 1.0, 0.0], v_cts=[0.0], v_steps=[100, 100], t_hold=[0.1, 0.1], delay=[]):
+        """
+        Input the channel of the ramp, the channel of the constant, the output name and values for the stages
+        """
+
+        # Define which channel is ramp and constant
         ch_ramp = self.dict_ch[ch_ramp]
         ch_constant = self.dict_ch[ch_constant]
 
-        num_cts = int(len(v_cts))
-        num_targets = int(len(v_targets))
-
-        rt = ResultTable(column_titles=['Time', 'Constant voltage', 'Constant current', 'Ramp voltage', 'Ramp current'],
-                        units=['s', 'V', 'A', 'V', 'A'], params={'recorded': time.asctime(), 'sweep_type': 'iv'},
-                        )
-
+        # ResultTable is a stable class from Keithley2600 to extract the voltage/current values from the buffer
+        rt = ResultTable(
+            column_titles=['Time', 'Constant voltage', 'Constant current', 'Ramp voltage', 'Ramp current'],
+            units=['s', 'V', 'A', 'V', 'A'], 
+            params={'recorded': time.asctime(), 'sweep_type': 'iv'},
+        )
 
         start_time = time.time()
+
         # Loop over the constant voltages
         for ct in v_cts:
+
+            # Constant values during ramp
             ch_constant.source.output = ch_constant.OUTPUT_ON
             ch_constant.source.levelv = ct
-            # Loop over the target voltages
-            for ind, v_target in enumerate(v_targets):
+
+            # Go to initial voltage value
+            ch_ramp.source.output = ch_ramp.OUTPUT_ON
+            ch_ramp.source.levelv = v_target[0]            
+
+            # Loop over the target voltages (ramp voltages), go to the second value
+            for ind, v_target in enumerate(v_targets[1:]):
                 v_init = ch_ramp.measure.v()
+
                 if v_target > v_init:
                     voltage_np = np.linspace(v_init, v_target, v_steps[ind])
                 else:
