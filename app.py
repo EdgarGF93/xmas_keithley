@@ -1,0 +1,154 @@
+from modules_dash import *
+from datetime import datetime
+from keithley_xmas import KeithleyXMaS
+from os.path import exists, join
+
+app = Dash(
+    __name__,
+    external_stylesheets=[dbc.themes.BOOTSTRAP],
+    meta_tags=[{'name': 'viewport', 'content': 'width=device-width, initial-scale=1'}],
+    suppress_callback_exceptions=True,
+)
+
+dcc_interval = dcc.Interval(
+    id='interval-component', 
+    interval= 1 * 1000, 
+    n_intervals=0,
+)
+
+
+@app.callback(
+    Output('latest-timestamp', 'children'),
+    Input('interval-component', 'n_intervals'),
+)
+def update_time(interval):
+    """
+    Update the clock in the Dash every interval
+    """
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+@app.callback(
+    Output('title_a', 'children'),
+    Output('channel_a', 'data'),
+    Input('input_a', 'value'),
+)
+def update_title_a(name):
+    """
+    Update the label and memmory for the channel A
+    """
+    return f"Channel A: {name}", name
+
+@app.callback(
+    Output('title_b', 'children'),
+    Output('channel_b', 'data'),
+    Input('input_b', 'value'),
+)
+def update_b(name):
+    """
+    Update the label and memory for the channel B
+    """
+    return f"Channel B: {name}", name
+
+
+@app.callback(
+    Output('maindir_check', 'children'),
+    Output('memory-folder', 'data'),
+    Input('input_folder', 'value'),
+)
+def update_maindir_check(input_folder):
+    """
+    Change the label if the input main directory exists
+    """
+    if exists(input_folder):
+        return f"The folder path is correct.✅", input_folder
+    else:
+        return f"No folder exists with this path.❌", ''
+
+
+@app.callback(
+    Output('address_check', 'children'),
+    Input('input_address', 'value'),
+)
+def update_address_check(input_folder):
+    """
+    Change the label if the input main directory exists
+    """
+    if exists(input_folder):
+        return f"The address is correct.✅", input_folder
+    else:
+        return f"No Keithley detected. The address is wrong.❌", ''
+
+
+
+
+
+@app.callback(
+    Output('keithley', 'data'),
+    Input('switch-start', 'on'),
+    Input('memory-folder', 'data'),
+    Input('input_address', 'value'),
+    Input('input_a', 'value'),
+    Input('input_b', 'value'),
+)
+def create_keithley(start, maindir, address, channel_a, channel_b):
+    """
+    Create the instance of class keithley_xmas the label and memory for the channel B
+    """
+    if start:
+        try:
+            return KeithleyXMaS(address=address, main_dir=maindir, name_a=channel_a, name_b=channel_b)
+        except:
+            return None
+    else:
+        return None
+
+
+@app.callback(
+    Output('current_v_a', 'data'),
+    Input('switch-start', 'on'),
+    Input('keithley', 'data'),
+    Input('interval-component', 'n_intervals'),
+)
+def get_voltage_a(start, k, input_folder):
+    """
+    Change the label if the input main directory exists
+    """
+    if start:
+        return k.get
+
+
+
+
+
+
+app.layout = html.Div(
+    [
+        html.Div(
+            [
+                dcc.Store(id='channel_a'),
+                dcc.Store(id='channel_b'),
+                dcc.Store(id='memory-folder'),
+                dcc.Store(id='keithley'),
+
+                dcc_interval,
+                html.Br(style={"line-height": "1"}),
+                header,
+                tabs,
+            ],
+        ),
+    ],
+    style={
+        'backgroundColor':colors_2['background'],
+        'background-size':'120%',
+        'width': '100%',
+        'height': '150vh',
+    },
+)
+
+
+
+
+
+
+if __name__ == '__main__':
+    app.run_server(debug=True)
