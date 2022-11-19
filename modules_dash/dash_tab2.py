@@ -50,7 +50,7 @@ input_folder = dcc.Input(
 
 input_address = dcc.Input(
     id='input_address',
-    value=r'USBtty0',
+    value=r'ASRL4:INSTR',
     type='text',
     style={
         'width':'30%',

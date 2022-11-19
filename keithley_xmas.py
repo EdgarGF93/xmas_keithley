@@ -55,6 +55,12 @@ class KeithleyXMaS():
         else:
             return Keithley2600(address)
 
+
+
+
+
+
+
     ################################
     ### Methods for on/off channels
     ################################
@@ -67,7 +73,10 @@ class KeithleyXMaS():
         ch = self.dict_ch[channel]
 
         # Switch on and enter the voltage
-        ch.source.output = ch.OUTPUT_ON
+        if ch.source.output == ch.OUTPUT_ON:
+            pass
+        else:
+            ch.source.output = ch.OUTPUT_ON
         ch.source.levelv = voltage
 
         # Wait or not
@@ -111,6 +120,14 @@ class KeithleyXMaS():
         """
         self.a_off()
         self.b_off()
+
+
+
+
+
+
+
+
 
     ##################
     #### Methods to get voltage and current values from channels
@@ -161,64 +178,32 @@ class KeithleyXMaS():
             sleep(wait)
         print(f"Channel {ch}: I={self.get_i(ch)}, V={self.get_v(ch)}") 
 
-    # def get_v(self, ch, loop=False, wait=1):
-    #     """
-    #     Print the voltage measured from a channel in loop, or print and return the value
-    #     """
-    #     while loop:
-    #         print(self.dict_ch[ch].measure.v())
-    #         time.sleep(wait)
-    #     print(self.dict_ch[ch].measure.v())
-    #     return self.dict_ch[ch].measure.v()
-        
-    # def get_i(self, ch, loop=False):
-    #     while loop:
-    #         print(self.dict_ch[ch].measure.i())
-    #         time.sleep(1)
-    #     return self.dict_ch[ch].measure.i()
-    # def get_iv(self, ch, loop=False):
-    #     while loop:
-    #         print(f"V={self.get_v(ch)} V, I={self.get_i(ch)} A")
-    #         time.sleep(1)
-    #     return self.dict_ch[ch].measure.v(), self.dict_ch[ch].measure.i()
 
-    # # Shortcuts for get voltage and current
-    # def a_v(self, loop=False):
-    #     """
-    #     Shortcut for print voltages from a
-    #     """
-    #     self.print_v()
-    #     return self.get_v('a', loop=loop)
-    # def b_v(self, loop=False):
-    #     return self.get_v('b', loop=loop)
-    # def a_i(self, loop=False):
-    #     return self.get_i('a', loop=loop)
-    # def b_i(self, loop=False):
-    #     return self.get_i('b', loop=loop)
-    # def a_vi(self, loop=False):
-    #     return self.get_iv('a', loop=loop)
-    # def b_vi(self, loop=False):
-    #     return self.get_iv('b', loop=loop)
 
-    # Launch a voltage program on one channel while the other channel is applying a constant voltage
+
+
+
 
     #########################################
     #### Methods to perform voltage ramps
     #########################################
 
-    def voltage_ramps(self, ch_ramp='a', ch_constant='b', filename='', v_targets=[0.0, 1.0, 0.0], v_cts=[0.0], v_steps=[100, 100], t_hold=[0.1, 0.1], delay=[]):
+    def voltage_ramps(self, ch_ramp='a', ch_constant='b', filename='', 
+    v_targets=[0.0, 0.5, 0.0], v_cts=[0.0, 1.0], v_steps=[10, 10], t_hold=[0.01], delay=[0.01]):
         """
         Input the channel of the ramp, the channel of the constant, the output name and values for the stages
         """
 
-        # Define which channel is ramp and constant
-        ch_ramp = self.dict_ch[ch_ramp]
-        ch_constant = self.dict_ch[ch_constant]
+        # Define the filename
+        if filename:
+            pass
+        else:
+            filename = 'Voltage_ramp'
 
         # ResultTable is a stable class from Keithley2600 to extract the voltage/current values from the buffer
         rt = ResultTable(
-            column_titles=['Time', 'Constant voltage', 'Constant current', 'Ramp voltage', 'Ramp current'],
-            units=['s', 'V', 'A', 'V', 'A'], 
+            column_titles=['Epoch', 'Time', 'Constant voltage', 'Constant current', 'Ramp voltage', 'Ramp current'],
+            units=['s', 's', 'V', 'A', 'V', 'A'], 
             params={'recorded': time.asctime(), 'sweep_type': 'iv'},
         )
 
@@ -228,105 +213,150 @@ class KeithleyXMaS():
         for ct in v_cts:
 
             # Constant values during ramp
-            ch_constant.source.output = ch_constant.OUTPUT_ON
-            ch_constant.source.levelv = ct
+            self.on(
+                channel=ch_constant,
+                voltage=ct,
+                )
 
             # Go to initial voltage value
-            ch_ramp.source.output = ch_ramp.OUTPUT_ON
-            ch_ramp.source.levelv = v_target[0]            
+            self.on(
+                channel=ch_ramp,
+                voltage=v_targets[0],
+            )
+                   
 
             # Loop over the target voltages (ramp voltages), go to the second value
             for ind, v_target in enumerate(v_targets[1:]):
-                v_init = ch_ramp.measure.v()
+                v_init = self.get_v(ch_ramp)
+                v_step = v_steps[0]
+                # v_step = v_steps[ind]
 
                 if v_target > v_init:
-                    voltage_np = np.linspace(v_init, v_target, v_steps[ind])
+                    voltage_np = np.linspace(v_init, v_target, v_step)
                 else:
-                    voltage_np = np.linspace(v_target, v_init, v_steps[ind])
+                    voltage_np = np.linspace(v_target, v_init, v_step)
                     voltage_np = np.flip(voltage_np)
 
                 for volt in voltage_np:
-                    ch_ramp.source.output = ch_ramp.OUTPUT_ON
-                    ch_ramp.source.levelv = volt
-                    
-                    v_ct, i_ct = self.get_iv(ch_constant)
-                    v_ramp, i_ramp = self.get_iv(ch_ramp)
-                    # v_ct = ch_constant.measure.v()
-                    # i_ct = ch_constant.measure.i()
-                    # v_ramp = ch_ramp.measure.v()
-                    # i_ramp = ch_ramp.measure.i()
-                    t = time.time() - start_time
-                    #date = datetime.now().strftime("%Y_%m_%d-%I%M%S_%p")
-                    rt.append_row([t, v_ct, i_ct, v_ramp, i_ramp])
-                    time.sleep(delay[ind])
 
-                time.sleep(t_hold[ind])
+                    self.on(
+                        channel=ch_ramp,
+                        voltage=volt,
+                    )
+                    
+                    i_ct, v_ct = self.get_iv(ch_constant)
+                    i_ramp, v_ramp = self.get_iv(ch_ramp)
+
+                    t = time.time() - start_time
+
+                    #date = datetime.now().strftime("%Y_%m_%d-%I%M%S_%p")
+                    epoch = datetime.now().timestamp()  
+                    rt.append_row([epoch, t, v_ct, i_ct, v_ramp, i_ramp])
+                    # time.sleep(delay[ind])
+                    time.sleep(delay[0])
+
+                # time.sleep(t_hold[ind])
+                time.sleep(t_hold[0])
 
         date = datetime.now().strftime("%Y_%m_%d-%I%M%S_%p")
-        filename_out = f'{os.path.join(self.main_dir, self.subfolder, filename)}_ramp_{date}.dat'
+        filename_out = f'{join(self.main_dir, filename)}_{date}.dat'
         rt.save(filename_out)
         self.off()
         print(f'The file {filename_out} has been saved. :)')
 
-    # Measuring constant voltages as a function of time
-    def voltage_time(self, ch_constant, ch_states, filename, v_constant, v_states=[], t_states=[], cycles=1, delay=[]):
 
-        rt = ResultTable(column_titles=['Date', 'Time', 'Constant voltage', 'Constant current', 'State voltage', 'State current'],
-                        units=['Date', 's', 'V', 'A', 'V', 'A'], params={'recorded': time.asctime(), 'sweep_type': 'iv'},
+    def voltage_time(self, ch_constant='a', ch_states='b', filename='', v_constants=[0.0], v_states=[0.1], t_states=[10], cycles=1, delay=[0.1]):
+        """
+        Measure constant voltages as a function of time
+        """
+
+        # Define the filename
+        if filename:
+            pass
+        else:
+            filename = 'Voltage_steps'
+
+        rt = ResultTable(column_titles=['Epoch', 'Time', 'Constant voltage', 'Constant current', 'State voltage', 'State current'],
+                        units=['s', 's', 'V', 'A', 'V', 'A'], params={'recorded': time.asctime(), 'sweep_type': 'iv'},
                         )
 
         start_time = time.time()
 
-        ch_constant.source.output = ch_constant.OUTPUT_ON
-        ch_constant.source.levelv = v_constant
+        
+        # Dummy loop (?)
+        for cycle in range(1):
+            # Loop over the constant voltage values during the cycle
+            for v_cte in [0.0]:
 
+                # Enter the constant voltage
+                self.on(
+                    channel=ch_constant,
+                    voltage=v_cte,
+                )
+
+                # Loop over the voltage states and their respective holding times
+                for v_state, limit_time in zip([0.0], [1.0]):
+                    self.on(
+                        channel=ch_states,
+                        voltage=v_state,
+                    )
+
+                    # Counting time
+                    start_state = time.time()
+                    time_st = time.time() - start_state
+
+                    while (time_st < limit_time):
+
+                        i_ct, v_ct = self.get_iv(ch_constant)
+                        i_st, v_st = self.get_iv(ch_states)
+
+                        epoch = datetime.now().timestamp() 
+                        t_tot = time.time() - start_time
+                        
+                        rt.append_row([epoch, t_tot, v_ct, i_ct, v_st, i_st])
+                        time.sleep(delay[0])
+                        time_st = time.time() - start_state
+        self.off()
+
+
+
+
+
+        # Loop over the number of cycles
         for cycle in range(cycles):
+            # Loop over the constant voltage values during the cycle
+            for v_cte in v_constants:
 
-            for ind, state in v_states:
-                # start_cyc = time.time()
-                start_state = time.time()
-                ch_states.source.output = ch_states.OUTPUT_ON
-                ch_states.source.levelv = state
+                # Enter the constant voltage
+                self.on(
+                    channel=ch_constant,
+                    voltage=v_cte,
+                )
 
-                t_tot = time.time() - start_time
-                t_st = time.time() - start_state
+                # Loop over the voltage states and their respective holding times
+                for v_state, limit_time in zip(v_states, t_states):
+                    self.on(
+                        channel=ch_states,
+                        voltage=v_state,
+                    )
 
-                while t_st < t_states[ind]:
-                    v_ct, i_ct = self.get_iv(ch_constant)
-                    v_st, i_st = self.get_iv(ch_states)
-                    date = datetime.now().strftime("%Y_%m_%d-%I%M%S_%p")
-                    # v_g = gate_channel.measure.v()
-                    # i_g = gate_channel.measure.i()
-                    # v_d = drain_channel.measure.v()
-                    # i_d = drain_channel.measure.i()
+                    # Counting time
+                    start_state = time.time()
+                    time_st = time.time() - start_state
 
-                    rt.append_row([date, t_tot, v_ct, i_ct, v_st, i_st])
+                    while (time_st < limit_time):
+                        i_ct, v_ct = self.get_iv(ch_constant)
+                        i_st, v_st = self.get_iv(ch_states)
 
-                    t_tot = time.time() - start_time
-                    t_st = time.time() - start_state
-                    time.sleep(delay)
-
-                # start_cyc = time.time()
-                # gate_channel.source.levelv = gate2
-
-                # t_tot = time.time() - start_time
-                # t_cyc = time.time() - start_cyc
-
-                # while t_cyc < time2:
-                #     v_g = gate_channel.measure.v()
-                #     i_g = gate_channel.measure.i()
-
-                #     v_d = drain_channel.measure.v()
-                #     i_d = drain_channel.measure.i()
-
-                #     rt.append_row([t_tot, v_g, i_g, v_d, i_d])
-
-                #     t_tot = time.time() - start_time
-                #     t_cyc = time.time() - start_cyc
-                #     time.sleep(delay)
+                        epoch = datetime.now().timestamp() 
+                        t_tot = time.time() - start_time
+                        
+                        rt.append_row([epoch, t_tot, v_ct, i_ct, v_st, i_st])
+                        time.sleep(delay[0])
+                        time_st = time.time() - start_state
 
         date = datetime.now().strftime("%Y_%m_%d-%I%M%S_%p")
-        filename_out = f'{os.path.join(self.main_dir, self.subfolder, filename)}_time_{date}.dat'
+        filename_out = f'{os.path.join(self.main_dir, filename)}_time_{date}.dat'
         rt.save(filename_out)
         self.off()
         print(f'The file {filename_out} has been saved. :)')
@@ -336,8 +366,18 @@ class KeithleyXMaS():
             
             
     def transfer(self, filename, ch_gate, ch_drain, vg_init, vg_fin, vg_step, vd_list, time_int, delay):
+        """
+        Method for transfer curve: variable voltage at the gate, constant voltage at the drain-source
+        """
+
+        # Define the filename
+        if filename:
+            pass
+        else:
+            filename = 'Transfer_curve'
+
         start_time = time.time()
-        tm = self.keithley.transfer_measurement(smu_gate=ch_gate,
+        tm = self.k.transfer_measurement(smu_gate=ch_gate,
                                                 smu_drain=ch_drain,
                                                 vg_start=vg_init,
                                                 vg_stop=vg_fin,
@@ -348,15 +388,25 @@ class KeithleyXMaS():
                                                 pulsed=False,
                                                 )
         date = datetime.now().strftime("%Y_%m_%d-%I%M%S_%p")
-        filename_out = f'{os.path.join(self.main_dir, self.subfolder, filename)}_transfer_{date}.dat'
+        filename_out = f'{join(self.main_dir, filename)}_transfer_{date}.dat'
         tm.save(filename_out)
         print(f'The file {filename_out} has been saved.')
         print(f'The process has taken {time.time()-start_time:.2f} seconds')
         
         
     def output(self, filename, ch_gate, ch_drain, vd_init, vd_fin, vd_step, vg_list, time_int, delay):
+        """
+        Method for output curve: variable voltage at the drain-source, constant voltage at the gate
+        """
+
+        # Define the filename
+        if filename:
+            pass
+        else:
+            filename = 'Output_curve'
+
         start_time = time.time()
-        tm = self.keithley.output_measurement(smu_gate=ch_gate,
+        tm = self.k.output_measurement(smu_gate=ch_gate,
                                               smu_drain=ch_drain,
                                               vd_start=vd_init,
                                               vd_stop=vd_fin,
@@ -367,7 +417,7 @@ class KeithleyXMaS():
                                               pulsed=False,
                                               )
         date = datetime.now().strftime("%Y_%m_%d-%I%M%S_%p")
-        filename_out = f'{os.path.join(self.main_dir, self.subfolder, filename)}_output_{date}.dat'
+        filename_out = f'{join(self.main_dir, filename)}_output_{date}.dat'
         tm.save(filename_out)
         print(f'The file {filename_out} has been saved.')
         print(f'The process has taken {time.time()-start_time:.2f} seconds')
