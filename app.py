@@ -105,20 +105,84 @@ def create_keithley(start, maindir, address, channel_a, channel_b):
 
 @app.callback(
     Output('current_v_a', 'data'),
+    Output('current_v_b', 'data'),
+    Output('current_i_a', 'data'),
+    Output('current_i_b', 'data'),
     Input('switch-start', 'on'),
     Input('keithley', 'data'),
     Input('interval-component', 'n_intervals'),
 )
-def get_voltage_a(start, k, input_folder):
+def get_values(start, k, interval):
     """
-    Change the label if the input main directory exists
+    Take the voltages and currents from both channels
     """
-    if start:
-        return k.get
+    if start and k:
+        return k.get_v('a'), k.get_v('b'), k.get_i('a'), k.get_i('b'), 
+    else:
+        return no_update, no_update, no_update, no_update
+
+
+# @app.callback(
+#     Output('current_v_a', 'data'),
+#     Input('switch-start', 'on'),
+#     Input('keithley', 'data'),
+#     Input('interval-component', 'n_intervals'),
+# )
+# def get_voltage_a(start, k, interval):
+#     """
+#     Take the voltage from channel A every second
+#     """
+#     if start and k:
+#         return k.get_v('a')
+#     else:
+#         return no_update
+
+# @app.callback(
+#     Output('current_v_b', 'data'),
+#     Input('switch-start', 'on'),
+#     Input('keithley', 'data'),
+#     Input('interval-component', 'n_intervals'),
+# )
+# def get_voltage_b(start, k, interval):
+#     """
+#     Take the voltage from channel B every second
+#     """
+#     if start and k:
+#         return k.get_v('b')
+#     else:
+#         return no_update
 
 
 
+# @app.callback(
+#     Output('current_i_a', 'data'),
+#     Input('switch-start', 'on'),
+#     Input('keithley', 'data'),
+#     Input('interval-component', 'n_intervals'),
+# )
+# def get_current_a(start, k, interval):
+#     """
+#     Take the current from channel A every second
+#     """
+#     if start and k:
+#         return k.get_i('a')
+#     else:
+#         return no_update
 
+# @app.callback(
+#     Output('current_i_b', 'data'),
+#     Input('switch-start', 'on'),
+#     Input('keithley', 'data'),
+#     Input('interval-component', 'n_intervals'),
+# )
+# def get_current_b(start, k, interval):
+#     """
+#     Take the current from channel B every second
+#     """
+#     if start and k:
+#         return k.get_i('b')
+#     else:
+#         return no_update
 
 
 app.layout = html.Div(
@@ -129,6 +193,12 @@ app.layout = html.Div(
                 dcc.Store(id='channel_b'),
                 dcc.Store(id='memory-folder'),
                 dcc.Store(id='keithley'),
+                dcc.Store(id='current_v_a'),
+                dcc.Store(id='current_v_b'),
+                dcc.Store(id='current_i_a'),
+                dcc.Store(id='current_i_b'),
+
+                
 
                 dcc_interval,
                 html.Br(style={"line-height": "1"}),
