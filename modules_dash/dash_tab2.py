@@ -39,7 +39,7 @@ startlivedata = html.Div(
 
 input_folder = dcc.Input(
     id='input_folder',
-    value=r'',
+    value=r'C:\Users\opd28\Documents\kk2',
     type='text',
     style={
         'width':'30%',
@@ -50,7 +50,7 @@ input_folder = dcc.Input(
 
 input_address = dcc.Input(
     id='input_address',
-    value=r'ASRL4:INSTR',
+    value=r'ASRL4::INSTR',
     type='text',
     style={
         'width':'30%',

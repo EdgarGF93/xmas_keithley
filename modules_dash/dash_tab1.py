@@ -191,29 +191,45 @@ graph_chart = dcc.Graph(
     },
 )
 
+label_v = html.Label(
+    id='label_v',
+    children='Hola V',
+    style={
+        'color':colors_2['text'],
+    }
+)
+
+label_i = html.Label(
+    id='label_i',
+    children='Hola I',
+    style={
+        'color':colors_2['text'],
+    }
+)
+
 tab1 = html.Div(
     [
-        # dbc.Row(
-        #     [
-        #         dbc.Col(
-        #             input_contrast,
-        #             width=5,
-        #         ),
+        dbc.Row(
+            [
+                dbc.Col(
+                    label_v,
+                    width=5,
+                ),
 
-        #         dbc.Col(
-        #             dropdown_integrations,
-        #             width=5,
-        #         ),
-        #     ],
-        #     style={
-        #         'backgroundColor':colors_2['cell'],
-        #         'border-radius': '6px',
-        #         'width':'95%',
-        #         'text-align':'center',
-        #         'margin-top':10,
-        #     },
+                dbc.Col(
+                    label_i,
+                    width=5,
+                ),
+            ],
+            style={
+                'backgroundColor':colors_2['cell'],
+                'border-radius': '6px',
+                'width':'95%',
+                'text-align':'center',
+                'margin-top':10,
+            },
             
-        # ),
+        ),
 
         dbc.Row(
             [

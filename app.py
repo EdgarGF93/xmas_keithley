@@ -69,16 +69,28 @@ def update_maindir_check(input_folder):
     Output('address_check', 'children'),
     Input('input_address', 'value'),
 )
-def update_address_check(input_folder):
+def update_address_check(address):
     """
     Change the label if the input main directory exists
     """
-    if exists(input_folder):
-        return f"The address is correct.✅", input_folder
+    import pyvisa
+    if address in pyvisa.ResourceManager().list_resources():
+        return f"Detected address.✅", address
     else:
-        return f"No Keithley detected. The address is wrong.❌", ''
+        return f"The address is wrong.❌", ''
 
-
+@app.callback(
+    Output('label_v', 'children'),
+    Input('current_v_a', 'data'),
+)
+def update_label_v(voltage):
+    """
+    Update the lecture of V
+    """
+    if voltage:
+        return f"V (ChA): {voltage}"
+    else:
+        return no_update
 
 
 
@@ -95,31 +107,32 @@ def create_keithley(start, maindir, address, channel_a, channel_b):
     Create the instance of class keithley_xmas the label and memory for the channel B
     """
     if start:
-        try:
-            return KeithleyXMaS(address=address, main_dir=maindir, name_a=channel_a, name_b=channel_b)
-        except:
-            return None
+        print('vamos')
+        return KeithleyXMaS(address=address, main_dir=maindir, name_a=channel_a, name_b=channel_b)
+        # except:
+        #     return None
     else:
         return None
 
 
-@app.callback(
-    Output('current_v_a', 'data'),
-    Output('current_v_b', 'data'),
-    Output('current_i_a', 'data'),
-    Output('current_i_b', 'data'),
-    Input('switch-start', 'on'),
-    Input('keithley', 'data'),
-    Input('interval-component', 'n_intervals'),
-)
-def get_values(start, k, interval):
-    """
-    Take the voltages and currents from both channels
-    """
-    if start and k:
-        return k.get_v('a'), k.get_v('b'), k.get_i('a'), k.get_i('b'), 
-    else:
-        return no_update, no_update, no_update, no_update
+# @app.callback(
+#     Output('current_v_a', 'data'),
+#     Output('current_v_b', 'data'),
+#     Output('current_i_a', 'data'),
+#     Output('current_i_b', 'data'),
+#     Input('switch-start', 'on'),
+#     Input('keithley', 'data'),
+#     Input('interval-component', 'n_intervals'),
+# )
+# def get_values(start, k, interval):
+#     """
+#     Take the voltages and currents from both channels
+#     """
+#     print(k)
+#     if start and k:
+#         return k.get_v('a'), k.get_v('b'), k.get_i('a'), k.get_i('b'), 
+#     else:
+#         return no_update, no_update, no_update, no_update
 
 
 # @app.callback(
