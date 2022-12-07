@@ -211,6 +211,9 @@ class KeithleyXMaS():
         else:
             filename = 'Voltage_ramp'
 
+        # Reset the values
+        self.off()
+
         # ResultTable is a stable class from Keithley2600 to extract the voltage/current values from the buffer
         rt = ResultTable(
             column_titles=['Epoch', 'Time', 'Constant voltage', 'Constant current', 'Ramp voltage', 'Ramp current'],
