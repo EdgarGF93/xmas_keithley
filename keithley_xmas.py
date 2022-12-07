@@ -38,12 +38,17 @@ class KeithleyXMaS():
             name_b : self.b,
         }
 
+        # Initialize channels
+        self.init_channels()
+
         # Main directory and subfolder
         if main_dir == '':
             self.main_dir = os.getcwd()
         else:
             self.main_dir = join(main_dir, subfolder)
         # self.subfolder = subfolder
+
+
 
     def create_k2600(self, address):
         """
@@ -54,6 +59,12 @@ class KeithleyXMaS():
             return Keithley2600('ASRL/dev/ttyUSB0::INSTR')
         else:
             return Keithley2600(address)
+
+    def init_channels(self):
+        self.a_on(0.0,-1)
+        self.b_on(0.0,-1)
+        sleep(1)
+        self.off()
 
 
 
@@ -230,11 +241,12 @@ class KeithleyXMaS():
                 v_init = self.get_v(ch_ramp)
                 v_step = v_steps[0]
                 # v_step = v_steps[ind]
+                steps = round(abs(v_target - v_init) / v_step)
 
                 if v_target > v_init:
-                    voltage_np = np.linspace(v_init, v_target, v_step)
+                    voltage_np = np.linspace(v_init, v_target, steps)
                 else:
-                    voltage_np = np.linspace(v_target, v_init, v_step)
+                    voltage_np = np.linspace(v_target, v_init, steps)
                     voltage_np = np.flip(voltage_np)
 
                 for volt in voltage_np:

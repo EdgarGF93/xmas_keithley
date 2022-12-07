@@ -2,7 +2,7 @@ from modules_dash import *
 from datetime import datetime
 from keithley_xmas import KeithleyXMaS
 from os.path import exists, join
-
+import time
 
 
 class DashApp():
@@ -53,9 +53,25 @@ class DashApp():
         )(self.update_address_check)
 
         self.app.callback(
-            Output('label_v', 'children'),
+            Output('label_va', 'children'),
             Input('current_v_a', 'data'),
-        )(self.update_label_v)
+        )(self.update_label_va)
+
+        self.app.callback(
+            Output('label_vb', 'children'),
+            Input('current_v_b', 'data'),
+        )(self.update_label_vb)
+
+        self.app.callback(
+            Output('label_ia', 'children'),
+            Input('current_i_a', 'data'),
+        )(self.update_label_ia)
+
+        self.app.callback(
+            Output('label_ib', 'children'),
+            Input('current_i_b', 'data'),
+        )(self.update_label_ib)
+
 
         self.app.callback(
             Output('keithley', 'data'),
@@ -68,13 +84,21 @@ class DashApp():
 
         self.app.callback(
             Output('current_v_a', 'data'),
-            Output('current_v_b', 'data'),
             Output('current_i_a', 'data'),
+            Input('switch-start', 'on'),
+            Input('keithley', 'data'),
+            Input('interval-component', 'n_intervals'),
+        )(self.get_values_a)
+
+        self.app.callback(
+            Output('current_v_b', 'data'),
             Output('current_i_b', 'data'),
             Input('switch-start', 'on'),
             Input('keithley', 'data'),
             Input('interval-component', 'n_intervals'),
-        )(self.get_values)
+        )(self.get_values_b)
+
+
 
         self.layout()
 
@@ -116,7 +140,7 @@ class DashApp():
         else:
             return f"The address is wrong.❌", ''
 
-    def update_label_v(self, voltage):
+    def update_label_va(self, voltage):
         """
         Update the lecture of V
         """
@@ -125,25 +149,151 @@ class DashApp():
         else:
             return no_update
 
+    def update_label_vb(self, voltage):
+        """
+        Update the lecture of V
+        """
+        if voltage:
+            return f"V (ChB): {voltage}"
+        else:
+            return no_update
+
+    def update_label_ia(self, voltage):
+        """
+        Update the lecture of V
+        """
+        if voltage:
+            return f"I (ChA): {voltage}"
+        else:
+            return no_update
+
+    def update_label_ib(self, voltage):
+        """
+        Update the lecture of V
+        """
+        if voltage:
+            return f"I (ChB): {voltage}"
+        else:
+            return no_update
+
+
+
     def create_keithley(self, start, maindir, address, channel_a, channel_b):
         """
         Create the instance of class keithley_xmas the label and memory for the channel B
         """
         if start:
-            print('vamos')
             self.k = KeithleyXMaS(address=address, main_dir=maindir, name_a=channel_a, name_b=channel_b)
             return True
         else:
             return None
 
-    def get_values(self, start, k, interval):
+    # def get_values(self, start, k, interval):
+    #     """
+    #     Take the voltages and currents from both channels
+    #     """
+    #     if start and k:
+    #         try:
+    #             return self.k.get_v('a'), self.k.get_v('b'), self.k.get_i('a'), self.k.get_i('b'), 
+    #         except:
+    #             return no_update, no_update, no_update, no_update
+    #     else:
+    #         return no_update, no_update, no_update, no_update
+
+    def get_values_a(self, start, k, interval):
         """
         Take the voltages and currents from both channels
         """
         if start and k:
-            return k.get_v('a'), k.get_v('b'), k.get_i('a'), k.get_i('b'), 
+            try:
+                i_a, v_a = self.get_iv_a()
+                return v_a , i_a
+            except:
+                return no_update, no_update
         else:
-            return no_update, no_update, no_update, no_update
+            return no_update, no_update
+
+    def get_values_b(self, start, k, interval):
+        """
+        Take the voltages and currents from both channels
+        """
+        if start and k:
+            try:
+                i_b, v_b = self.get_iv_b()
+                return v_b, i_b
+            except:
+                return no_update, no_update
+        else:
+            return no_update, no_update
+
+
+    def get_iv_a(self):
+        try:
+            i_a, v_a = self.k.get_iv('a')
+            return i_a, v_a
+        except:
+            time.sleep(0.1)
+
+    def get_iv_b(self):
+        try:
+            i_b, v_b = self.k.get_iv('b')
+            return i_b, v_b
+        except:
+            time.sleep(0.1)
+
+    # def get_v_b(self):
+    #     try:
+    #         return self.k.get_v('b')
+    #     except:
+    #         time.sleep(0.1)
+    # def get_v_a(self):
+    #     try:
+    #         return self.k.get_v('a')
+    #     except:
+    #         return 
+
+    # def get_v_b(self):
+    #     try:
+    #         return self.k.get_v('b')
+    #     except:
+    #         pass
+
+    # def get_i_a(self):
+    #     try:
+    #         return self.k.get_i('a')
+    #     except:
+    #         pass
+
+    # def get_i_b(self):
+    #     try:
+    #         return self.k.get_i('b')
+    #     except:
+    #         pass
+
+
+
+    # def get_v_b(self):
+    #     while True:
+    #         try:
+    #             return self.k.get_v('b')
+    #         except:
+    #             pass
+
+    # def get_i_a(self):
+    #     while True:
+    #         try:
+    #             return self.k.get_i('a')
+    #         except:
+    #             pass
+
+    # def get_i_b(self):
+    #     while True:
+    #         try:
+    #             return self.k.get_i('b')
+    #         except:
+    #             pass
+
+
 
 
 # @app.callback(
