@@ -1158,13 +1158,13 @@ class Ui_MainWindow(object):
             )
         )
 
-        self.button_off_a.clicked.connect(
-            self.k.A_off
-        )
+        # self.button_off_a.clicked.connect(
+        #     self.k.A_off
+        # )
 
-        self.button_off_b.clicked.connect(
-            self.k.B_off
-        )
+        # self.button_off_b.clicked.connect(
+        #     self.k.B_off
+        # )
 
 
 
