@@ -84,11 +84,13 @@ class Ui_MainWindow(object):
             Run after on/off buttons
         """
         d_buttons = {
-            'a':self.k.A_on,
-            'b':self.k.B_on,
+            'a':self.k.a_on,
+            'b':self.k.b_on,
         }
         try:
             d_buttons[channel]()
+        except:
+            pass
 
 
 
