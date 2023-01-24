@@ -13,7 +13,7 @@ class KeithleyXMaS():
     ### Initialize methods
     ################
 
-    def __init__(self, address, main_dir='', subfolder='', name_a='a', name_b='b'):
+    def __init__(self, address='ASRL/dev/ttyUSB0::INSTR', main_dir='', subfolder='', name_a='a', name_b='b'):
         """
         Initialize instance of the class Keithley2600, the channels and the main_dir to save files
         """
@@ -66,12 +66,6 @@ class KeithleyXMaS():
         sleep(1)
         self.off()
 
-
-
-
-
-
-
     ################################
     ### Methods for on/off channels
     ################################
@@ -99,6 +93,14 @@ class KeithleyXMaS():
             ch.source.output = ch.OUTPUT_OFF
             return
 
+    @property
+    def test(self):
+        """
+            Test both channels, 0.0 volts and 1 second
+        """
+        self.a_on(voltage=0.0, hold=1)
+        self.a_off
+
     def a_on(self, voltage=0.0, hold=-1):
         """
         Shortcut for channel A on, voltage and time
@@ -111,6 +113,7 @@ class KeithleyXMaS():
         """
         self.on(channel='b', voltage=voltage, hold=hold)
 
+    @property
     def a_off(self):
         """
         Shortcut for channel A off, voltage and time
@@ -118,6 +121,7 @@ class KeithleyXMaS():
         self.a.source.output = self.a.OUTPUT_OFF
         self.a.source.levelv = 0
 
+    @property
     def b_off(self):
         """
         Shortcut for channel B off, voltage and time
@@ -125,20 +129,13 @@ class KeithleyXMaS():
         self.b.source.output = self.b.OUTPUT_OFF
         self.b.source.levelv = 0
 
+    @property
     def off(self):
         """
         Shortcut for switching off both channels
         """
         self.a_off()
         self.b_off()
-
-
-
-
-
-
-
-
 
     ##################
     #### Methods to get voltage and current values from channels
@@ -189,11 +186,33 @@ class KeithleyXMaS():
             sleep(wait)
         print(f"Channel {ch}: I={self.get_i(ch)}, V={self.get_v(ch)}") 
 
+    @property
+    def v_a(self):
+        """
+            Get the voltage from channel A
+        """
+        print(self.get_v(ch='a'))
 
+    @property
+    def v_b(self):
+        """
+            Get the voltage from channel B
+        """
+        print(self.get_v(ch='b'))
 
+    @property
+    def i_a(self):
+        """
+            Get the current from channel A
+        """
+        print(self.get_i(ch='a'))
 
-
-
+    @property
+    def i_b(self):
+        """
+            Get the current from channel B
+        """
+        print(self.get_i(ch='b'))
 
     #########################################
     #### Methods to perform voltage ramps
