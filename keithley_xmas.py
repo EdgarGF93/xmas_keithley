@@ -39,7 +39,7 @@ class KeithleyXMaS():
         }
 
         # Initialize channels
-        self.init_channels()
+        self.test
 
         # Main directory and subfolder
         if main_dir == '':
@@ -59,12 +59,6 @@ class KeithleyXMaS():
             return Keithley2600('ASRL/dev/ttyUSB0::INSTR')
         else:
             return Keithley2600(address)
-
-    def init_channels(self):
-        self.a_on(0.0,-1)
-        self.b_on(0.0,-1)
-        sleep(1)
-        self.off()
 
     ################################
     ### Methods for on/off channels
