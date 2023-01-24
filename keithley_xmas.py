@@ -94,6 +94,8 @@ class KeithleyXMaS():
         """
         self.a_on(voltage=0.0, hold=1)
         self.a_off
+        self.b_on(voltage=0.0, hold=1)
+        self.b_off
 
     def a_on(self, voltage=0.0, hold=-1):
         """
@@ -128,8 +130,8 @@ class KeithleyXMaS():
         """
         Shortcut for switching off both channels
         """
-        self.a_off()
-        self.b_off()
+        self.a_off
+        self.b_off
 
     ##################
     #### Methods to get voltage and current values from channels
@@ -225,7 +227,7 @@ class KeithleyXMaS():
             filename = 'Voltage_ramp'
 
         # Reset the values
-        self.off()
+        self.off
 
         # ResultTable is a stable class from Keithley2600 to extract the voltage/current values from the buffer
         rt = ResultTable(
@@ -289,7 +291,7 @@ class KeithleyXMaS():
         date = datetime.now().strftime("%Y_%m_%d-%I%M%S_%p")
         filename_out = f'{join(self.main_dir, filename)}_{date}.dat'
         rt.save(filename_out)
-        self.off()
+        self.off
         print(f'The file {filename_out} has been saved. :)')
 
 
@@ -344,7 +346,7 @@ class KeithleyXMaS():
                         rt.append_row([epoch, t_tot, v_ct, i_ct, v_st, i_st])
                         time.sleep(delay[0])
                         time_st = time.time() - start_state
-        self.off()
+        self.off
 
 
 
@@ -386,7 +388,7 @@ class KeithleyXMaS():
         date = datetime.now().strftime("%Y_%m_%d-%I%M%S_%p")
         filename_out = f'{os.path.join(self.main_dir, filename)}_time_{date}.dat'
         rt.save(filename_out)
-        self.off()
+        self.off
         print(f'The file {filename_out} has been saved. :)')
             
             
