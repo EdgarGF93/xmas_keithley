@@ -277,6 +277,8 @@ class KeithleyXMaS():
                     i_ct, v_ct = self.get_iv(ch_constant)
                     i_ramp, v_ramp = self.get_iv(ch_ramp)
 
+                    print(f"{v_ramp}_{i_ramp}")
+
                     t = time.time() - start_time
 
                     #date = datetime.now().strftime("%Y_%m_%d-%I%M%S_%p")
@@ -293,7 +295,6 @@ class KeithleyXMaS():
         rt.save(filename_out)
         self.off
         print(f'The file {filename_out} has been saved. :)')
-
 
     def voltage_time(self, ch_constant='a', ch_states='b', filename='', v_constants=[0.0], v_states=[0.1], t_states=[10], cycles=1, delay=[0.1]):
         """
@@ -348,10 +349,6 @@ class KeithleyXMaS():
                         time_st = time.time() - start_state
         self.off
 
-
-
-
-
         # Loop over the number of cycles
         for cycle in range(cycles):
             # Loop over the constant voltage values during the cycle
@@ -390,10 +387,6 @@ class KeithleyXMaS():
         rt.save(filename_out)
         self.off
         print(f'The file {filename_out} has been saved. :)')
-            
-            
-            
-            
             
     def transfer(self, filename, ch_gate, ch_drain, vg_init, vg_fin, vg_step, vd_list, time_int, delay):
         """
@@ -451,12 +444,3 @@ class KeithleyXMaS():
         tm.save(filename_out)
         print(f'The file {filename_out} has been saved.')
         print(f'The process has taken {time.time()-start_time:.2f} seconds')
-        
-
-
-
-            
-
-
-
-
