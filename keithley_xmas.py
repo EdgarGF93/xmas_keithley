@@ -133,6 +133,20 @@ class KeithleyXMaS():
         self.a_off
         self.b_off
 
+    def set_current_compliance(self, ch='a', compliance=0.1):
+        """
+            Set the limit of delivered current, by default is 100mA
+        """
+        self.dict_ch[ch].source.limiti = compliance
+        print(f"Now the current compliance limit in channel {ch} is {compliance} A.")
+
+    def set_voltage_compliance(self, ch='a', compliance=0.1):
+        """
+            Set the limit of delivered current, by default is 100mA
+        """
+        self.dict_ch[ch].source.limitv = compliance
+        print(f"Now the voltage compliance limit in channel {ch} is {compliance} V.")
+
     ##################
     #### Methods to get voltage and current values from channels
     ##################
