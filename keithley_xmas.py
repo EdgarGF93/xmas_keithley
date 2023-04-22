@@ -5,6 +5,22 @@ import numpy as np
 from keithley2600 import ResultTable
 from os.path import join
 from time import sleep
+import pandas as pd
+
+
+def dict_to_str(dictionary):
+    space = '*'*100
+    str_ = f'{space}\n'
+    for key, value in dictionary.items():
+        str_ += f'{str(key)} = {str(value)} \n'
+    str_ += f'{space}\n'
+    return str_
+
+def save_dat(dataframe, header='', filename_out=''):
+    with open(filename_out, 'w') as f:
+        f.write(f'{header}\n')
+    dataframe.to_csv(filename_out, sep='\t', mode='a', index=False, header=True)
+
 
 # Define the class only with the Keithley module using the VISA address
 class KeithleyXMaS():
@@ -147,6 +163,14 @@ class KeithleyXMaS():
         self.dict_ch[ch].source.limitv = compliance
         print(f"Now the voltage compliance limit in channel {ch} is {compliance} V.")
 
+    def set_integration_time(self, ch='a', integration_time=0.001):
+        """
+            Set the integration time on each point during voltage ramps
+        """
+        self.k.set_integration_time(self.dict_ch[ch], integration_time)
+        
+
+
     ##################
     #### Methods to get voltage and current values from channels
     ##################
@@ -225,11 +249,176 @@ class KeithleyXMaS():
         print(self.get_i(ch='b'))
 
     #########################################
+    #### Methods to perform voltage ramps, direct from the good Keithley2600 python module
+    #########################################
+
+    def clear_buffers_a(self):
+        """
+            Clear the values stored in buffers after using channel A
+        """
+        self.a.nvbuffer1.clear()
+        self.a.nvbuffer2.clear()
+        self.a.nvbuffer1.clearcache()
+        self.a.nvbuffer2.clearcache()
+
+    def clear_buffers_b(self):
+        """
+            Clear the values stored in buffers after using channel B
+        """
+        self.b.nvbuffer1.clear()
+        self.b.nvbuffer2.clear()
+        self.b.nvbuffer1.clearcache()
+        self.b.nvbuffer2.clearcache()
+
+    @property
+    def init_sweep(self):
+        """
+            Dummy scan to initiate
+        """
+        self.k.voltage_sweep_single_smu(
+            smu=self.a,
+            smu_sweeplist=range(1),
+            t_int=0.1,
+            delay=-1,
+            pulsed=False,
+        )
+
+        self.k.voltage_sweep_single_smu(
+            smu=self.b,
+            smu_sweeplist=range(1),
+            t_int=0.1,
+            delay=-1,
+            pulsed=False,
+        )
+
+    def pv_ramp(
+        self,
+        channel='a',
+        voltage_0=-0.2,
+        voltage_f=1.1,
+        step_voltage=0.025,
+        multiplexer_channel=0,
+        filename='',
+        save=True,
+    ):
+        """
+            Launch a voltage sweep using the method of module Keithley2600, which is faster but do not store datastamps for each point
+        """
+        voltage_points = int((voltage_f - voltage_0) / step_voltage + 1)
+        voltage_list = np.linspace(voltage_0, voltage_f, voltage_points)
+
+        V, I = self.k.voltage_sweep_single_smu(
+            smu=self.dict_ch[channel],
+            smu_sweeplist=voltage_list,
+            t_int=0.001,
+            delay=-1,
+            pulsed=False,
+        )
+        self.off
+
+        now = datetime.now()
+        epoch = now.timestamp()
+        date_stamp = now.strftime("%Y_%m_%d-%I%M%S_%p")
+
+        name_out = f"{filename}_{date_stamp}.dat"
+        filename_out = join(self.main_dir, name_out)
+
+        dict_header = {
+            'Filename':name_out,
+            'Epoch':epoch,
+            'Datetime stamp':date_stamp,
+            'Channel':str(multiplexer_channel),
+        }
+
+        dict_ramp = {'Voltage (V)':np.array(V), 'Intensity(mA)':np.array(I)*1e3}
+
+        if save:
+            save_dat(
+                dataframe=pd.DataFrame(dict_ramp),
+                header=dict_to_str(
+                    dictionary=dict_header,
+                ),
+                filename_out=filename_out,
+            )
+
+    #########################################
     #### Methods to perform voltage ramps
     #########################################
 
-    def voltage_ramps(self, ch_ramp='a', ch_constant='b', filename='', 
-    v_targets=[0.0, 0.5, 0.0], v_cts=[0.0, 1.0], v_steps=[10, 10], t_hold=[0.01], delay=[0.01]):
+    def single_voltage_ramp(
+        self,
+        ch_ramp='b',
+        voltage_0=-0.2,
+        voltage_f=1.1,
+        voltage_step=0.025,
+        integration_time=0.001,
+        delay=-1,
+        filename='Voltage_ramp',
+        ):
+        """
+            Perform a single voltage ramp and measure over one single channel
+        """
+        # Reset the values
+        self.off
+
+        # ResultTable is a stable class from Keithley2600 to extract the voltage/current values from the buffer
+        rt = ResultTable(
+            column_titles=['Epoch', 'Time', 'Voltage', 'Current'],
+            units=['s', 's', 'V', 'A'], 
+            params={'recorded': time.asctime(), 'sweep_type': 'iv'},
+        )
+
+        self.set_integration_time(
+            ch=ch_ramp,
+            integration_time=integration_time,
+        )
+
+        voltage_points = int((voltage_f - voltage_0)/voltage_step + 1)
+        voltage_list = np.linspace(voltage_0, voltage_f, voltage_points)
+
+
+        self.on(
+            channel=ch_ramp,
+            voltage=voltage_0,
+        )
+        i_r, v_r = self.get_iv(ch_ramp)
+        now = datetime.now()
+        rt.append_row([now.timestamp(), 0.0, v_r, i_r])
+
+        start_time = time.time()
+
+        for voltage in voltage_list:
+
+            self.on(
+                channel=ch_ramp,
+                voltage=voltage,
+            )
+            
+            i_r, v_r = self.get_iv(ch_ramp)
+            now = datetime.now()
+            rt.append_row([now.timestamp(), time.time() - start_time, v_r, i_r])
+            time.sleep(delay)
+        print(time.time() - start_time)
+
+        epoch = datetime.now().timestamp() 
+        date = datetime.now().strftime("%Y_%m_%d-%I%M%S_%p")
+
+        filename_out = f'{join(self.main_dir, filename)}_{date}.dat'
+        rt.save(filename_out)
+        self.off
+        print(f'The file {filename_out} has been saved. :)')
+
+    def voltage_ramps(
+        self, 
+        ch_ramp='a', 
+        ch_constant='b',
+        filename='', 
+        v_targets=[0.0, 0.5, 0.0], 
+        v_cts=[0.0, 1.0], 
+        v_steps=[10, 10], 
+        integration_time=[0.01],
+        delay=[0.01],
+        ):
         """
         Input the channel of the ramp, the channel of the constant, the output name and values for the stages
         """
@@ -270,9 +459,13 @@ class KeithleyXMaS():
 
             # Loop over the target voltages (ramp voltages), go to the second value
             for ind, v_target in enumerate(v_targets[1:]):
+
+ 
+
                 v_init = self.get_v(ch_ramp)
                 v_step = v_steps[0]
                 # v_step = v_steps[ind]
+
                 steps = round(abs(v_target - v_init) / v_step)
 
                 if v_target > v_init:
