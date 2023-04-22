@@ -299,6 +299,7 @@ class KeithleyXMaS():
         step_voltage=0.025,
         multiplexer_channel=0,
         filename='',
+        end_with_zero=True,
         save=True,
     ):
         """
@@ -306,6 +307,8 @@ class KeithleyXMaS():
         """
         voltage_points = int((voltage_f - voltage_0) / step_voltage + 1)
         voltage_list = np.linspace(voltage_0, voltage_f, voltage_points)
+        if end_with_zero:
+            voltage_list.append(0.0)
 
         V, I = self.k.voltage_sweep_single_smu(
             smu=self.dict_ch[channel],
